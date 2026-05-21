@@ -1,0 +1,32 @@
+# Build stage
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /source
+
+# Copy project files
+COPY backend/TriggerDM.API/*.csproj ./TriggerDM.API/
+COPY backend/TriggerDM.Core/*.csproj ./TriggerDM.Core/
+COPY backend/TriggerDM.Infrastructure/*.csproj ./TriggerDM.Infrastructure/
+COPY backend/TriggerDM.Persistence/*.csproj ./TriggerDM.Persistence/
+
+# Restore dependencies
+RUN dotnet restore ./TriggerDM.API/TriggerDM.API.csproj
+
+# Copy source code
+COPY backend/ ./
+
+# Build
+RUN dotnet build -c Release
+
+# Publish
+RUN dotnet publish -c Release -o /app/publish
+
+# Runtime stage
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
+WORKDIR /app
+COPY --from=build /app/publish .
+
+EXPOSE 8080
+ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_ENVIRONMENT=Production
+
+ENTRYPOINT ["dotnet", "TriggerDM.API.dll"]
